@@ -1,0 +1,24 @@
+# Environment & Secrets
+.env
+.venv/
+venv/
+ENV/
+
+# Data, Models & Experiment Tracking Artifacts
+data/
+models/
+mlruns/
+mlflow.db
+
+# Python & Testing Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

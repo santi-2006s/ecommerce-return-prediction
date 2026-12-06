@@ -1,0 +1,13 @@
+.venv
+.git
+.gitignore
+.env
+.pytest_cache/
+.ipynb_checkpoints/
+data/
+mlruns/
+mlflow.db
+notebooks/
+tests/
+__pycache__/
+*.pyc

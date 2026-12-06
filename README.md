@@ -1,0 +1,118 @@
+# E-Commerce Return Prediction Pipeline
+
+An end-to-end, modular Python machine learning pipeline that predicts the probability of an e-commerce order item being returned (`is_returned`) **at checkout**. Built with production ML engineering practices: SQL point-in-time feature extraction, Pandera data contracts, chronological validation, MLflow experiment tracking, FastAPI serving, and automated API testing.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    BQ["BigQuery<br/>thelook_ecommerce"] -->|"sql/extract_features.sql<br/>src/ingest.py"| PQ["Parquet<br/>data/raw/thelook_orders.parquet"]
+    PQ -->|"src/validate.py<br/>Pandera Data Contract"| TR["src/train.py<br/>80/20 Temporal Split + LightGBM"]
+    TR -->|"Params, Metrics, Model"| ML["MLflow<br/>mlflow.db & mlruns/"]
+    TR -->|"Serialized Pipeline"| MD["models/return_model.joblib"]
+    MD -->|"src/api.py<br/>FastAPI (/health, /predict)"| API["REST API (:8000)"]
+    API -->|"tests/test_api.py"| PT["Pytest"]
+```
+
+---
+
+## Tech Stack
+
+* **Ingestion & Storage:** Google Cloud BigQuery (`google-cloud-bigquery`), `pyarrow`, `polars`, Parquet
+* **Data Validation:** `pandera[polars]`
+* **ML & Experiment Tracking:** `scikit-learn` (`Pipeline`, `ColumnTransformer`), `lightgbm`, `mlflow`
+* **Serving & Testing:** `fastapi`, `uvicorn`, `pydantic`, `pytest`, `httpx`
+
+---
+
+## Repository Structure
+
+```text
+├── data/raw/thelook_orders.parquet   # Extracted BigQuery snapshot (63,497 rows × 20 cols)
+├── models/return_model.joblib        # Trained sklearn Pipeline (preprocessor + LGBMClassifier)
+├── notebooks/01_eda.ipynb            # Exploratory Data Analysis notebook
+├── sql/extract_features.sql          # Point-in-time feature extraction query
+├── src/
+│   ├── ingest.py                     # BigQuery -> Polars -> Parquet ingestion
+│   ├── validate.py                   # Pandera schema validation
+│   ├── train.py                      # Temporal split, training, MLflow logging & model export
+│   └── api.py                        # FastAPI service (/health, /predict)
+├── tests/test_api.py                 # FastAPI TestClient unit tests
+├── DATA.md                           # Detailed dataset dictionary & leakage-prevention notes
+├── requirements.txt                  # Python dependencies
+└── .dockerignore                     # Docker build exclusions
+```
+
+---
+
+## Quickstart
+
+### 1. Environment Setup
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Create a `.env` file with your GCP project ID (and authenticate with `gcloud auth application-default login` if re-running BigQuery ingestion):
+
+```env
+GCP_PROJECT_ID=your-gcp-project-id
+```
+
+### 2. Run the Pipeline
+
+```powershell
+# 1. Extract data from BigQuery (optional if data/raw/thelook_orders.parquet already exists)
+.venv\Scripts\python.exe -m src.ingest
+
+# 2. Validate data contract
+.venv\Scripts\python.exe -m src.validate
+
+# 3. Train model and log run to MLflow
+.venv\Scripts\python.exe -m src.train
+```
+
+### 3. Serve the API & Run Tests
+
+```powershell
+# Start FastAPI server
+.venv\Scripts\uvicorn.exe src.api:app --host 0.0.0.0 --port 8000
+
+# Run unit tests
+.venv\Scripts\pytest.exe -v
+```
+
+Interactive Swagger docs are available at `http://localhost:8000/docs` when the server is running.
+
+---
+
+## API Reference
+
+* `GET /health` — Returns service health and whether `models/return_model.joblib` is loaded.
+* `POST /predict` — Accepts 13 point-in-time checkout features and returns:
+  ```json
+  {
+    "return_probability": 0.4912,
+    "is_high_risk": false
+  }
+  ```
+
+---
+
+## Model Evaluation & Synthetic Dataset Findings
+
+Evaluating the `LGBMClassifier` pipeline on the **chronological 20% holdout split** yields:
+
+| Metric | Value |
+| :--- | :---: |
+| **ROC-AUC** | `0.4876` |
+| **PR-AUC** | `0.2775` |
+| **F1-Score** | `0.3362` |
+
+### Why are the metrics near baseline?
+* **Strict Leakage Prevention:** Post-purchase fulfillment timestamps (`shipped_at`, `delivered_at`) are excluded, and `user_past_orders_count` is computed strictly over preceding orders (`ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING`).
+* **Synthetic Data Generation:** In `bigquery-public-data.thelook_ecommerce`, return labels are assigned with an approximately uniform ~28.58% probability across categories, prices, demographics, and time (verified in [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) and [DATA.md](DATA.md)). A leak-free model therefore converges to the ~0.28 base rate rather than artificially high scores.
