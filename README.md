@@ -23,7 +23,7 @@ flowchart LR
 * **Ingestion & Storage:** Google Cloud BigQuery (`google-cloud-bigquery`), `pyarrow`, `polars`, Parquet
 * **Data Validation:** `pandera[polars]`
 * **ML & Experiment Tracking:** `scikit-learn` (`Pipeline`, `ColumnTransformer`), `lightgbm`, `mlflow`
-* **Serving & Testing:** `fastapi`, `uvicorn`, `pydantic`, `pytest`, `httpx`
+* **Serving & Testing:** `fastapi`, `uvicorn`, `pydantic`, `pytest`, `httpx`, Docker
 
 ---
 
@@ -41,6 +41,7 @@ flowchart LR
 │   └── api.py                        # FastAPI service (/health, /predict)
 ├── tests/test_api.py                 # FastAPI TestClient unit tests
 ├── DATA.md                           # Detailed dataset dictionary & leakage-prevention notes
+├── Dockerfile                        # Container image definition for FastAPI serving
 ├── requirements.txt                  # Python dependencies
 └── .dockerignore                     # Docker build exclusions
 ```
@@ -87,6 +88,20 @@ GCP_PROJECT_ID=your-gcp-project-id
 ```
 
 Interactive Swagger docs are available at `http://localhost:8000/docs` when the server is running.
+
+### 4. Run with Docker
+
+Ensure `models/return_model.joblib` exists locally first (run `.venv\Scripts\python.exe -m src.train` if needed, since `models/` is excluded from git), then build and run the container:
+
+```powershell
+# Build image
+docker build -t return-prediction-api .
+
+# Run container on port 8000
+docker run -p 8000:8000 return-prediction-api
+```
+
+Once running, verify the service at `http://localhost:8000/health` and interactive docs at `http://localhost:8000/docs`.
 
 ---
 
