@@ -120,14 +120,14 @@ Once running, verify the service at `http://localhost:8000/health` and interacti
 
 ## Model Evaluation & Synthetic Dataset Findings
 
-Evaluating the `LGBMClassifier` pipeline on the **chronological 20% holdout split** yields:
+Models are trained on a **chronological 64% Train / 16% Validation / 20% Test split** (`created_at`), with decision thresholds tuned on the validation set and all runs tracked in MLflow. Evaluating on the **20% holdout test split** yields:
 
-| Metric | Value |
-| :--- | :---: |
-| **ROC-AUC** | `0.4876` |
-| **PR-AUC** | `0.2775` |
-| **F1-Score** | `0.3362` |
+| Model | ROC-AUC | PR-AUC | F1-Score | Log Loss | Brier Score |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **DummyClassifier (Prior Baseline)** | `0.5000` | `0.2860` | `0.4448` | `0.5985` | `0.2042` |
+| **LogisticRegression (L2, C=0.1)** | `0.5060` | `0.2920` | `0.4447` | `0.5987` | `0.2043` |
+| **LightGBM (Regularized + Early Stopping)** | `0.4900` | `0.2819` | `0.4448` | `0.5986` | `0.2042` |
 
 ### Why are the metrics near baseline?
 * **Strict Leakage Prevention:** Post-purchase fulfillment timestamps (`shipped_at`, `delivered_at`) are excluded, and `user_past_orders_count` is computed strictly over preceding orders (`ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING`).
-* **Synthetic Data Generation:** In `bigquery-public-data.thelook_ecommerce`, return labels are assigned with an approximately uniform ~28.58% probability across categories, prices, demographics, and time (verified in [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) and [DATA.md](DATA.md)). A leak-free model therefore converges to the ~0.28 base rate rather than artificially high scores.
+* **Synthetic Data Generation:** In `bigquery-public-data.thelook_ecommerce`, return labels are assigned with an approximately uniform ~28.58% probability across categories, prices, demographics, and time (verified in [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) and [DATA.md](DATA.md)). A leak-free model therefore converges to the ~0.286 base rate, as confirmed by the near-identical performance against `DummyClassifier(strategy="prior")`.
