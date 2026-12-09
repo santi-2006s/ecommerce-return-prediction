@@ -9,11 +9,11 @@ An end-to-end, modular Python machine learning pipeline that predicts the probab
 ```mermaid
 flowchart LR
     BQ["BigQuery<br/>thelook_ecommerce"] -->|"sql/extract_features.sql<br/>src/ingest.py"| PQ["Parquet<br/>data/raw/thelook_orders.parquet"]
-    PQ -->|"src/validate.py<br/>Pandera Data Contract"| TR["src/train.py<br/>80/20 Temporal Split + LightGBM"]
+    PQ -->|"src/validate.py<br/>Pandera Data Contract"| TR["src/train.py<br/>64/16/20 Temporal Split + 3-Model Benchmark"]
     TR -->|"Params, Metrics, Model"| ML["MLflow<br/>mlflow.db & mlruns/"]
     TR -->|"Serialized Pipeline"| MD["models/return_model.joblib"]
-    MD -->|"src/api.py<br/>FastAPI (/health, /predict)"| API["REST API (:8000)"]
-    API -->|"tests/test_api.py"| PT["Pytest"]
+    MD -->|"src/api.py<br/>FastAPI (/health, /predict, /predict/batch)"| API["REST API (:8000)"]
+    API -->|"tests/ + GitHub Actions"| PT["Pytest & CI"]
 ```
 
 ---
@@ -23,26 +23,31 @@ flowchart LR
 * **Ingestion & Storage:** Google Cloud BigQuery (`google-cloud-bigquery`), `pyarrow`, `polars`, Parquet
 * **Data Validation:** `pandera[polars]`
 * **ML & Experiment Tracking:** `scikit-learn` (`Pipeline`, `ColumnTransformer`), `lightgbm`, `mlflow`
-* **Serving & Testing:** `fastapi`, `uvicorn`, `pydantic`, `pytest`, `httpx`, Docker
+* **Serving, Testing & CI:** `fastapi`, `uvicorn`, `pydantic`, `pytest`, `httpx`, Docker, GitHub Actions (`ruff` + `pytest`)
 
 ---
 
 ## Repository Structure
 
 ```text
+├── .github/workflows/ci.yml          # GitHub Actions CI (Ruff lint + Pytest)
 ├── data/raw/thelook_orders.parquet   # Extracted BigQuery snapshot (63,497 rows × 20 cols)
-├── models/return_model.joblib        # Trained sklearn Pipeline (preprocessor + LGBMClassifier)
+├── models/return_model.joblib        # Trained sklearn Pipeline (preprocessor + model)
 ├── notebooks/01_eda.ipynb            # Exploratory Data Analysis notebook
 ├── sql/extract_features.sql          # Point-in-time feature extraction query
 ├── src/
 │   ├── ingest.py                     # BigQuery -> Polars -> Parquet ingestion
 │   ├── validate.py                   # Pandera schema validation
-│   ├── train.py                      # Temporal split, training, MLflow logging & model export
-│   └── api.py                        # FastAPI service (/health, /predict)
-├── tests/test_api.py                 # FastAPI TestClient unit tests
+│   ├── train.py                      # Temporal split, 3-model benchmark, MLflow logging & export
+│   └── api.py                        # FastAPI service (/health, /predict, /predict/batch)
+├── tests/
+│   ├── test_api.py                   # FastAPI TestClient unit tests (single, batch, 503, edge cases)
+│   ├── test_train.py                 # Preprocessor, threshold tuning & metric evaluation tests
+│   └── test_validate.py              # Pandera data contract tests
 ├── DATA.md                           # Detailed dataset dictionary & leakage-prevention notes
-├── Dockerfile                        # Container image definition for FastAPI serving
-├── requirements.txt                  # Python dependencies
+├── Dockerfile                        # Lightweight serving image with non-root user & HEALTHCHECK
+├── requirements.txt                  # Full pipeline & development dependencies
+├── requirements-serve.txt            # Minimal runtime dependencies for Docker API serving
 └── .dockerignore                     # Docker build exclusions
 ```
 
@@ -91,14 +96,14 @@ Interactive Swagger docs are available at `http://localhost:8000/docs` when the 
 
 ### 4. Run with Docker
 
-Ensure `models/return_model.joblib` exists locally first (run `.venv\Scripts\python.exe -m src.train` if needed, since `models/` is excluded from git), then build and run the container:
+Ensure `models/return_model.joblib` exists locally first (run `.venv\Scripts\python.exe -m src.train` if needed, since `models/` is excluded from git), then build and run the lightweight serving image (built from `requirements-serve.txt` with a built-in `HEALTHCHECK`):
 
 ```powershell
 # Build image
 docker build -t return-prediction-api .
 
-# Run container on port 8000
-docker run -p 8000:8000 return-prediction-api
+# Run container on port 8000 (optional: override decision threshold via env var)
+docker run -p 8000:8000 -e PREDICTION_THRESHOLD=0.5 return-prediction-api
 ```
 
 Once running, verify the service at `http://localhost:8000/health` and interactive docs at `http://localhost:8000/docs`.
@@ -107,14 +112,15 @@ Once running, verify the service at `http://localhost:8000/health` and interacti
 
 ## API Reference
 
-* `GET /health` — Returns service health and whether `models/return_model.joblib` is loaded.
+* `GET /health` — Returns service health, `model_loaded`, `model_name`, and active `threshold` (resolved from `PREDICTION_THRESHOLD` env var → `models/model_metadata.json` → default `0.5`).
 * `POST /predict` — Accepts 13 point-in-time checkout features and returns:
   ```json
   {
-    "return_probability": 0.4912,
+    "return_probability": 0.2861,
     "is_high_risk": false
   }
   ```
+* `POST /predict/batch` — Accepts `{"orders": [...]}` (1–500 items) and returns `predictions`, `count`, and `high_risk_count`.
 
 ---
 

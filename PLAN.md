@@ -35,7 +35,16 @@
    - ตรวจสอบ `git status` และ `.gitignore` ว่าไม่หลุด `.env`, `.venv/`, `data/`, `models/`, `mlruns/`, `mlflow.db`
    - Commit การเปลี่ยนแปลง (`Dockerfile`, `README.md`, `AGENTS.md`, `PLAN.md`) และ `git push origin main`
 
+### เฟส 2 — API Serving, Testing, CI & Docs (อนุมัติแล้ว: ทำข้อ 2, 3, 4)
+1. [x] **API Serving & Docker Optimization (`src/api.py`, `requirements-serve.txt`, `Dockerfile`)**
+   - เพิ่มการอ่าน `PREDICTION_THRESHOLD` env var + optional `models/model_metadata.json`, เพิ่ม `POST /predict/batch` และ structured logging
+   - แยก `requirements-serve.txt` และเพิ่ม `HEALTHCHECK` ใน `Dockerfile`
+2. [x] **ขยาย Automated Tests (`tests/test_validate.py`, `tests/test_train.py`, `tests/test_api.py`)**
+3. [x] **เพิ่ม GitHub Actions CI (`.github/workflows/ci.yml`) และอัปเดต `README.md`**
+4. [x] **Verify Tests + Lint และเตรียมคำสั่ง `git commit` / `git push`**
+
 ## 5. บันทึกความคืบหน้าล่าสุด (Session Log)
 - **2026-12-07:** ตรวจสอบสถานะ repo จริงเทียบกับ handoff context เก่า — ยืนยันว่า `src/api.py`, `tests/test_api.py` (pytest 3/3 passed), `notebooks/01_eda.ipynb`, `DATA.md`, และ `.dockerignore` เสร็จแล้ว เหลือหลัก ๆ คือ `Dockerfile` + ทดสอบรัน container, แก้ merge conflict ใน `README.md`, และ push ขึ้น GitHub (รอผู้ใช้ตรวจและอนุมัติ `PLAN.md`)
 - **2026-12-07 (Completed 100%):** สร้าง `Dockerfile` และ build + ทดสอบ container (`/health`, `/predict`, `/docs`) ผ่านทั้งหมด, แก้ merge conflict ใน `README.md` พร้อมเพิ่มคู่มือ Docker, รัน `pytest` ผ่าน 3/3 และเตรียม commit/push ขึ้น `origin/main`
 - **2026-12-07 (Model Benchmark & Regularization):** ปรับ `src/train.py` เป็น temporal split 64/16/20 เปรียบเทียบ `DummyClassifier` (`ROC-AUC=0.5000`, `PR-AUC=0.2860`, `F1=0.4448`), `LogisticRegression` (`ROC-AUC=0.5060`, `PR-AUC=0.2920`, `F1=0.4447`), และ `LightGBM Regularized` (`ROC-AUC=0.4900`, `PR-AUC=0.2819`, `F1=0.4448`, `Log Loss=0.5986`), อัปเดต `README.md`, รัน `pytest` ผ่านครบ 3/3 และ commit & push ขึ้น `origin/main` เรียบร้อย
+- **2026-12-09 (Phase 2 — Serving, Tests, CI & Docs):** อัปเดต `src/api.py` (รองรับ `PREDICTION_THRESHOLD` env var + `model_metadata.json`, เพิ่ม `POST /predict/batch`, structured logging), แยก `requirements-serve.txt` + เพิ่ม `HEALTHCHECK` ใน `Dockerfile`, ขยาย test suite (`tests/test_api.py`, `tests/test_train.py`, `tests/test_validate.py`) รัน `pytest -v` ผ่านครบ **15/15**, เพิ่ม `.github/workflows/ci.yml` และอัปเดต `README.md` พร้อมเตรียมคำสั่ง commit/push
