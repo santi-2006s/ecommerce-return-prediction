@@ -13,6 +13,7 @@ flowchart LR
     TR -->|"Params, Metrics, Model"| ML["MLflow<br/>mlflow.db & mlruns/"]
     TR -->|"Serialized Pipeline"| MD["models/return_model.joblib"]
     MD -->|"src/api.py<br/>FastAPI (/health, /predict, /predict/batch)"| API["REST API (:8000)"]
+    API -->|"app.py<br/>Streamlit Web UI"| UI["Web UI (:8501)<br/>Single & CSV Batch"]
     API -->|"tests/ + GitHub Actions"| PT["Pytest & CI"]
 ```
 
@@ -39,15 +40,21 @@ flowchart LR
 │   ├── ingest.py                     # BigQuery -> Polars -> Parquet ingestion
 │   ├── validate.py                   # Pandera schema validation
 │   ├── train.py                      # Temporal split, 3-model benchmark, MLflow logging & export
-│   └── api.py                        # FastAPI service (/health, /predict, /predict/batch)
+│   ├── api.py                        # FastAPI service (/health, /predict, /predict/batch)
+│   └── ui_helpers.py                 # Risk tiering, business actions & CSV batch payload helpers
 ├── tests/
 │   ├── test_api.py                   # FastAPI TestClient unit tests (single, batch, 503, edge cases)
 │   ├── test_train.py                 # Preprocessor, threshold tuning & metric evaluation tests
+│   ├── test_ui_helpers.py            # Risk tiering & CSV batch preprocessing tests
 │   └── test_validate.py              # Pandera data contract tests
+├── app.py                            # Streamlit Web UI (Single Order & Batch CSV Upload/Download)
 ├── DATA.md                           # Detailed dataset dictionary & leakage-prevention notes
 ├── Dockerfile                        # Lightweight serving image with non-root user & HEALTHCHECK
+├── Dockerfile.ui                     # Streamlit Web UI container image
+├── docker-compose.yml                # Multi-service stack (FastAPI :8000 + Streamlit UI :8501)
 ├── requirements.txt                  # Full pipeline & development dependencies
 ├── requirements-serve.txt            # Minimal runtime dependencies for Docker API serving
+├── requirements-ui.txt               # Streamlit UI runtime dependencies
 └── .dockerignore                     # Docker build exclusions
 ```
 
@@ -107,6 +114,29 @@ docker run -p 8000:8000 -e PREDICTION_THRESHOLD=0.5 return-prediction-api
 ```
 
 Once running, verify the service at `http://localhost:8000/health` and interactive docs at `http://localhost:8000/docs`.
+
+### 5. Run the Interactive Web UI (Single Order & CSV Batch)
+
+**Option A — Docker Compose (API + Web UI together):**
+
+```powershell
+docker compose up --build
+```
+
+Then open the Web UI at `http://localhost:8501` (FastAPI runs on `http://localhost:8000`).
+
+**Option B — Local Python:**
+
+```powershell
+# Install UI dependencies once
+pip install -r requirements-ui.txt
+
+# In terminal 1: start FastAPI
+.venv\Scripts\uvicorn.exe src.api:app --host 0.0.0.0 --port 8000
+
+# In terminal 2: start Streamlit UI
+.venv\Scripts\streamlit.exe run app.py
+```
 
 ---
 
