@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+
 import joblib
 import matplotlib
 import numpy as np
@@ -15,11 +16,17 @@ from src.metrics import (
     sweep_cost_thresholds,
 )
 from src.monitoring import run_drift_report
-from src.train import CAT_FEATURES, DATA_PATH, MODEL_OUTPUT_PATH, NUM_FEATURES, RANDOM_SEED
+from src.train import (
+    CAT_FEATURES,
+    DATA_PATH,
+    MODEL_OUTPUT_PATH,
+    NUM_FEATURES,
+    RANDOM_SEED,
+)
 from src.validate import validate_data
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 REPORTS_DIR = Path("reports")
 
@@ -43,7 +50,7 @@ def compute_segment_error_analysis(
         rows.append(
             {
                 "segment": str(seg_val),
-                "orders": int(len(grp)),
+                "orders": len(grp),
                 "actual_return_rate": round(float(y_t.mean()), 4),
                 "mean_pred_prob": round(float(y_p.mean()), 4),
                 "calibration_gap": round(float(y_p.mean() - y_t.mean()), 4),
@@ -324,7 +331,7 @@ def run_evaluation() -> dict[str, object]:
     _plot_drift_summary(drift_rows, REPORTS_DIR / "drift_summary.png")
 
     summary = {
-        "holdout_orders": int(len(y_test)),
+        "holdout_orders": len(y_test),
         "holdout_return_rate": round(float(y_test.mean()), 4),
         "cost_config": {
             "return_cost": cost_config.return_cost,

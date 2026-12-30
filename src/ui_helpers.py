@@ -1,5 +1,6 @@
 from io import StringIO
 from typing import Any
+
 import pandas as pd
 
 BASE_RETURN_RATE = 0.2858

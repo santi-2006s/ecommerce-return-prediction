@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
+
 import joblib
 import mlflow
 import mlflow.sklearn
@@ -229,7 +230,7 @@ def train_pipeline() -> dict[str, dict[str, float]]:
         "val_log_loss": best_metrics["val_log_loss"],
         "test_metrics": best_metrics,
         "random_seed": RANDOM_SEED,
-        "trained_at_utc": datetime.now(timezone.utc).isoformat(),
+        "trained_at_utc": datetime.now(UTC).isoformat(),
     }
     METADATA_OUTPUT_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 

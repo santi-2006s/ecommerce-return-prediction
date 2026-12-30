@@ -1,8 +1,9 @@
 import os
 from pathlib import Path
+
+import polars as pl
 from dotenv import load_dotenv
 from google.cloud import bigquery
-import polars as pl
 
 load_dotenv()
 
