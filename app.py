@@ -3,6 +3,7 @@ import httpx
 import pandas as pd
 import streamlit as st
 
+from src.metrics import CostConfig
 from src.ui_helpers import (
     BASE_RETURN_RATE,
     build_sample_csv,
@@ -84,10 +85,43 @@ def main() -> None:
             )
 
         st.divider()
+        st.subheader("Decision Policy & Cost Simulator")
+        default_cfg = CostConfig()
+        return_cost = st.number_input(
+            "Avg Return Cost ($)", min_value=1.0, value=float(default_cfg.return_cost), step=1.0
+        )
+        soft_cost = st.number_input(
+            "Soft Nudge Cost ($)", min_value=0.0, value=float(default_cfg.soft_nudge_cost), step=0.25
+        )
+        hard_cost = st.number_input(
+            "High-Friction Cost ($)",
+            min_value=0.0,
+            value=float(default_cfg.hard_intervention_cost),
+            step=0.5,
+        )
+        low_thresh = st.slider("Soft Nudge Threshold", 0.05, 0.60, default_cfg.soft_break_even_prob, 0.01)
+        high_thresh = st.slider(
+            "High-Friction Threshold",
+            min_value=float(low_thresh),
+            max_value=0.95,
+            value=max(float(low_thresh), default_cfg.hard_break_even_prob),
+            step=0.01,
+        )
+        cost_cfg = CostConfig(
+            return_cost=float(return_cost),
+            soft_nudge_cost=float(soft_cost),
+            hard_intervention_cost=float(hard_cost),
+        )
+        st.caption(
+            f"Break-even prob — Soft: **{cost_cfg.soft_break_even_prob:.1%}**, "
+            f"Hard: **{cost_cfg.hard_break_even_prob:.1%}**"
+        )
+
+        st.divider()
         st.caption(
             f"**Dataset Note:** Trained on `thelook_ecommerce` synthetic data "
             f"(uniform base return rate ≈ {BASE_RETURN_RATE:.1%}). "
-            "Risk tiers below compare predicted probability against this base rate."
+            "Risk tiers below compare predicted probability against your active policy thresholds."
         )
 
     tab_single, tab_batch = st.tabs(["Single Order Prediction", "Batch CSV Upload"])
@@ -156,17 +190,32 @@ def main() -> None:
                 resp.raise_for_status()
                 result = resp.json()
                 prob = float(result["return_probability"])
-                tier, action = classify_risk(prob)
+                if prob >= high_thresh:
+                    tier, action = classify_risk(1.0)
+                    expected_net = (
+                        prob * cost_cfg.return_cost * cost_cfg.hard_intervention_prevention_rate
+                        - cost_cfg.hard_intervention_cost
+                    )
+                elif prob >= low_thresh:
+                    tier, action = classify_risk(BASE_RETURN_RATE)
+                    expected_net = (
+                        prob * cost_cfg.return_cost * cost_cfg.soft_nudge_prevention_rate
+                        - cost_cfg.soft_nudge_cost
+                    )
+                else:
+                    tier, action = classify_risk(0.0)
+                    expected_net = 0.0
 
-                m1, m2, m3 = st.columns(3)
+                m1, m2, m3, m4 = st.columns(4)
                 m1.metric(
                     "Return Probability",
                     f"{prob:.2%}",
                     delta=f"{(prob - BASE_RETURN_RATE):+.2%} vs base rate",
                     delta_color="inverse",
                 )
-                m2.metric("Risk Tier", tier)
-                m3.metric("API High-Risk Flag", str(result["is_high_risk"]))
+                m2.metric("Policy Zone", tier)
+                m3.metric("Expected Net Impact", f"${expected_net:+.2f}")
+                m4.metric("API High-Risk Flag", str(result["is_high_risk"]))
 
                 st.info(f"**Recommended Action:** {action}")
             except httpx.HTTPError as exc:
@@ -210,20 +259,43 @@ def main() -> None:
 
                 result_df = raw_df.copy()
                 probs = [float(item["return_probability"]) for item in all_predictions]
-                tiers_and_actions = [classify_risk(p) for p in probs]
+
+                tiers: list[str] = []
+                actions: list[str] = []
+                expected_nets: list[float] = []
+                for p in probs:
+                    if p >= high_thresh:
+                        t, a = classify_risk(1.0)
+                        net = (
+                            p * cost_cfg.return_cost * cost_cfg.hard_intervention_prevention_rate
+                            - cost_cfg.hard_intervention_cost
+                        )
+                    elif p >= low_thresh:
+                        t, a = classify_risk(BASE_RETURN_RATE)
+                        net = (
+                            p * cost_cfg.return_cost * cost_cfg.soft_nudge_prevention_rate
+                            - cost_cfg.soft_nudge_cost
+                        )
+                    else:
+                        t, a = classify_risk(0.0)
+                        net = 0.0
+                    tiers.append(t)
+                    actions.append(a)
+                    expected_nets.append(round(net, 2))
 
                 result_df["return_probability"] = probs
                 result_df["is_high_risk"] = [
                     bool(item["is_high_risk"]) for item in all_predictions
                 ]
-                result_df["risk_tier"] = [t for t, _ in tiers_and_actions]
-                result_df["recommended_action"] = [a for _, a in tiers_and_actions]
+                result_df["risk_tier"] = tiers
+                result_df["recommended_action"] = actions
+                result_df["expected_net_savings_usd"] = expected_nets
 
                 k1, k2, k3, k4 = st.columns(4)
                 k1.metric("Total Orders", f"{len(result_df):,}")
                 k2.metric("Avg Return Prob", f"{result_df['return_probability'].mean():.2%}")
                 k3.metric("High Risk", int((result_df["risk_tier"] == "High").sum()))
-                k4.metric("Medium Risk", int((result_df["risk_tier"] == "Medium").sum()))
+                k4.metric("Expected Net Savings", f"${sum(expected_nets):+,.2f}")
 
                 tier_counts = (
                     result_df["risk_tier"]

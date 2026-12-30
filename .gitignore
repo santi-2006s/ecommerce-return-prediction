@@ -17,6 +17,10 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
+# Local Workflow Notes
+PLAN.md
+AGENTS.md
+
 # IDE & OS
 .vscode/
 .idea/

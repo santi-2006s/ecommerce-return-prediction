@@ -1,0 +1,114 @@
+[
+  {
+    "feature": "user_past_orders_count",
+    "type": "numerical",
+    "psi": 0.028786,
+    "psi_status": "Stable",
+    "ks_stat": 0.074749,
+    "ks_p_value": 0.0
+  },
+  {
+    "feature": "order_dayofweek",
+    "type": "numerical",
+    "psi": 0.003721,
+    "psi_status": "Stable",
+    "ks_stat": 0.029196,
+    "ks_p_value": 0.0
+  },
+  {
+    "feature": "user_age",
+    "type": "numerical",
+    "psi": 0.002617,
+    "psi_status": "Stable",
+    "ks_stat": 0.017222,
+    "ks_p_value": 0.006357
+  },
+  {
+    "feature": "user_country",
+    "type": "categorical",
+    "psi": 0.002316,
+    "psi_status": "Stable",
+    "ks_stat": null,
+    "ks_p_value": null
+  },
+  {
+    "feature": "order_hour",
+    "type": "numerical",
+    "psi": 0.001637,
+    "psi_status": "Stable",
+    "ks_stat": 0.015667,
+    "ks_p_value": 0.017115
+  },
+  {
+    "feature": "product_category",
+    "type": "categorical",
+    "psi": 0.001512,
+    "psi_status": "Stable",
+    "ks_stat": null,
+    "ks_p_value": null
+  },
+  {
+    "feature": "prediction_score",
+    "type": "model_score",
+    "psi": 0.001428,
+    "psi_status": "Stable",
+    "ks_stat": 0.009297,
+    "ks_p_value": 0.37069
+  },
+  {
+    "feature": "user_traffic_source",
+    "type": "categorical",
+    "psi": 0.000791,
+    "psi_status": "Stable",
+    "ks_stat": null,
+    "ks_p_value": null
+  },
+  {
+    "feature": "sale_price",
+    "type": "numerical",
+    "psi": 0.000776,
+    "psi_status": "Stable",
+    "ks_stat": 0.008149,
+    "ks_p_value": 0.538867
+  },
+  {
+    "feature": "product_retail_price",
+    "type": "numerical",
+    "psi": 0.000776,
+    "psi_status": "Stable",
+    "ks_stat": 0.008149,
+    "ks_p_value": 0.538867
+  },
+  {
+    "feature": "order_total_items",
+    "type": "numerical",
+    "psi": 0.000152,
+    "psi_status": "Stable",
+    "ks_stat": 0.009493,
+    "ks_p_value": 0.345607
+  },
+  {
+    "feature": "user_gender",
+    "type": "categorical",
+    "psi": 1e-05,
+    "psi_status": "Stable",
+    "ks_stat": null,
+    "ks_p_value": null
+  },
+  {
+    "feature": "product_department",
+    "type": "categorical",
+    "psi": 1e-05,
+    "psi_status": "Stable",
+    "ks_stat": null,
+    "ks_p_value": null
+  },
+  {
+    "feature": "discount_rate",
+    "type": "numerical",
+    "psi": 0.0,
+    "psi_status": "Stable",
+    "ks_stat": 0.0,
+    "ks_p_value": 1.0
+  }
+]

@@ -5,6 +5,8 @@ pyarrow>=17.0.0
 
 # --- Data Processing & Validation ---
 polars>=1.9.0
+pandas>=2.2.0
+scipy>=1.14.0
 pandera[polars]>=0.20.0
 
 # --- Machine Learning & Experiment Tracking ---

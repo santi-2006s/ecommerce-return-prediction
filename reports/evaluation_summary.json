@@ -1,0 +1,462 @@
+{
+  "holdout_orders": 12700,
+  "holdout_return_rate": 0.286,
+  "cost_config": {
+    "return_cost": 18.0,
+    "soft_nudge_cost": 0.5,
+    "soft_nudge_prevention_rate": 0.15,
+    "hard_intervention_cost": 3.5,
+    "hard_intervention_prevention_rate": 0.35,
+    "soft_break_even_prob": 0.1852,
+    "hard_break_even_prob": 0.5556
+  },
+  "best_soft_threshold": {
+    "threshold": 0.05,
+    "tp": 3632,
+    "fp": 9068,
+    "tn": 0,
+    "fn": 0,
+    "flagged_count": 12700,
+    "flagged_rate": 1.0,
+    "precision": 0.286,
+    "recall": 1.0,
+    "f1_score": 0.4448,
+    "baseline_return_loss": 65376.0,
+    "expected_prevented_loss": 9806.4,
+    "total_intervention_cost": 6350.0,
+    "net_savings": 3456.4,
+    "net_savings_per_order": 0.2722
+  },
+  "best_hard_threshold": {
+    "threshold": 0.29,
+    "tp": 0,
+    "fp": 0,
+    "tn": 9068,
+    "fn": 3632,
+    "flagged_count": 0,
+    "flagged_rate": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1_score": 0.0,
+    "baseline_return_loss": 65376.0,
+    "expected_prevented_loss": 0.0,
+    "total_intervention_cost": 0.0,
+    "net_savings": 0.0,
+    "net_savings_per_order": 0.0
+  },
+  "three_zone_policy": {
+    "low_threshold": 0.1852,
+    "high_threshold": 0.5556,
+    "soft_break_even_prob": 0.1852,
+    "hard_break_even_prob": 0.5556,
+    "total_orders": 12700,
+    "baseline_return_loss": 65376.0,
+    "total_intervention_cost": 6350.0,
+    "total_prevented_loss": 9806.4,
+    "total_net_savings": 3456.4,
+    "net_savings_per_order": 0.2722,
+    "zones": {
+      "approve": {
+        "orders": 0,
+        "order_share": 0.0,
+        "actual_returns": 0,
+        "actual_return_rate": 0.0,
+        "intervention_cost": 0.0,
+        "expected_prevented_loss": 0.0,
+        "net_savings": 0.0
+      },
+      "soft_nudge": {
+        "orders": 12700,
+        "order_share": 1.0,
+        "actual_returns": 3632,
+        "actual_return_rate": 0.286,
+        "intervention_cost": 6350.0,
+        "expected_prevented_loss": 9806.4,
+        "net_savings": 3456.4
+      },
+      "hard_intervention": {
+        "orders": 0,
+        "order_share": 0.0,
+        "actual_returns": 0,
+        "actual_return_rate": 0.0,
+        "intervention_cost": 0.0,
+        "expected_prevented_loss": 0.0,
+        "net_savings": 0.0
+      }
+    }
+  },
+  "error_analysis": {
+    "by_price_quartile": [
+      {
+        "segment": "Q2",
+        "orders": 3221,
+        "actual_return_rate": 0.2875,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": 0.0011,
+        "brier_score": 0.2048,
+        "log_loss": 0.5999,
+        "roc_auc": 0.4939
+      },
+      {
+        "segment": "Q1 (Lowest)",
+        "orders": 3212,
+        "actual_return_rate": 0.2852,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": 0.0034,
+        "brier_score": 0.2039,
+        "log_loss": 0.5978,
+        "roc_auc": 0.4838
+      },
+      {
+        "segment": "Q4 (Highest)",
+        "orders": 3146,
+        "actual_return_rate": 0.2896,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": -0.001,
+        "brier_score": 0.2057,
+        "log_loss": 0.6018,
+        "roc_auc": 0.4855
+      },
+      {
+        "segment": "Q3",
+        "orders": 3121,
+        "actual_return_rate": 0.2816,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": 0.0069,
+        "brier_score": 0.2024,
+        "log_loss": 0.5946,
+        "roc_auc": 0.4969
+      }
+    ],
+    "by_department": [
+      {
+        "segment": "Men",
+        "orders": 6351,
+        "actual_return_rate": 0.2811,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": 0.0075,
+        "brier_score": 0.2021,
+        "log_loss": 0.5941,
+        "roc_auc": 0.474
+      },
+      {
+        "segment": "Women",
+        "orders": 6349,
+        "actual_return_rate": 0.2909,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": -0.0024,
+        "brier_score": 0.2063,
+        "log_loss": 0.603,
+        "roc_auc": 0.506
+      }
+    ],
+    "by_top_categories": [
+      {
+        "segment": "Intimates",
+        "orders": 934,
+        "actual_return_rate": 0.2794,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": 0.0091,
+        "brier_score": 0.2014,
+        "log_loss": 0.5926,
+        "roc_auc": 0.5078
+      },
+      {
+        "segment": "Jeans",
+        "orders": 889,
+        "actual_return_rate": 0.2981,
+        "mean_pred_prob": 0.2885,
+        "calibration_gap": -0.0095,
+        "brier_score": 0.2093,
+        "log_loss": 0.6094,
+        "roc_auc": 0.5356
+      },
+      {
+        "segment": "Tops & Tees",
+        "orders": 845,
+        "actual_return_rate": 0.2852,
+        "mean_pred_prob": 0.2885,
+        "calibration_gap": 0.0033,
+        "brier_score": 0.2039,
+        "log_loss": 0.598,
+        "roc_auc": 0.4474
+      },
+      {
+        "segment": "Sleep & Lounge",
+        "orders": 835,
+        "actual_return_rate": 0.2874,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": 0.0012,
+        "brier_score": 0.2048,
+        "log_loss": 0.5998,
+        "roc_auc": 0.4958
+      },
+      {
+        "segment": "Fashion Hoodies & Sweatshirts",
+        "orders": 805,
+        "actual_return_rate": 0.3155,
+        "mean_pred_prob": 0.2885,
+        "calibration_gap": -0.027,
+        "brier_score": 0.2167,
+        "log_loss": 0.6253,
+        "roc_auc": 0.4608
+      },
+      {
+        "segment": "Shorts",
+        "orders": 795,
+        "actual_return_rate": 0.283,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": 0.0056,
+        "brier_score": 0.203,
+        "log_loss": 0.5959,
+        "roc_auc": 0.4902
+      },
+      {
+        "segment": "Swim",
+        "orders": 781,
+        "actual_return_rate": 0.2778,
+        "mean_pred_prob": 0.2886,
+        "calibration_gap": 0.0107,
+        "brier_score": 0.2008,
+        "log_loss": 0.5912,
+        "roc_auc": 0.4835
+      },
+      {
+        "segment": "Sweaters",
+        "orders": 751,
+        "actual_return_rate": 0.2623,
+        "mean_pred_prob": 0.2885,
+        "calibration_gap": 0.0262,
+        "brier_score": 0.1942,
+        "log_loss": 0.5771,
+        "roc_auc": 0.505
+      }
+    ]
+  },
+  "explainability": {
+    "permutation_importance": [
+      {
+        "feature": "order_total_items",
+        "importance_mean": -1.8e-05,
+        "importance_std": 2e-06
+      },
+      {
+        "feature": "order_hour",
+        "importance_mean": -3e-06,
+        "importance_std": 5e-06
+      },
+      {
+        "feature": "user_past_orders_count",
+        "importance_mean": 1e-06,
+        "importance_std": 3e-06
+      },
+      {
+        "feature": "user_country",
+        "importance_mean": -1e-06,
+        "importance_std": 4e-06
+      },
+      {
+        "feature": "sale_price",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "user_age",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "product_retail_price",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "discount_rate",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "order_dayofweek",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "user_gender",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "user_traffic_source",
+        "importance_mean": -0.0,
+        "importance_std": 5e-06
+      },
+      {
+        "feature": "product_category",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "product_department",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      }
+    ],
+    "native_method": "lightgbm_tree_shap",
+    "native_top_features": [
+      {
+        "transformed_feature": "num__order_total_items",
+        "mean_abs_shap": 0.001116
+      },
+      {
+        "transformed_feature": "cat__user_country_Brasil",
+        "mean_abs_shap": 0.000317
+      },
+      {
+        "transformed_feature": "cat__user_traffic_source_Email",
+        "mean_abs_shap": 0.000309
+      },
+      {
+        "transformed_feature": "num__order_hour",
+        "mean_abs_shap": 0.000252
+      },
+      {
+        "transformed_feature": "cat__user_traffic_source_Display",
+        "mean_abs_shap": 0.000248
+      },
+      {
+        "transformed_feature": "num__user_past_orders_count",
+        "mean_abs_shap": 0.000149
+      },
+      {
+        "transformed_feature": "num__sale_price",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "transformed_feature": "num__user_age",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "transformed_feature": "num__product_retail_price",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "transformed_feature": "num__discount_rate",
+        "mean_abs_shap": 0.0
+      }
+    ]
+  },
+  "drift_summary": [
+    {
+      "feature": "user_past_orders_count",
+      "type": "numerical",
+      "psi": 0.028786,
+      "psi_status": "Stable",
+      "ks_stat": 0.074749,
+      "ks_p_value": 0.0
+    },
+    {
+      "feature": "order_dayofweek",
+      "type": "numerical",
+      "psi": 0.003721,
+      "psi_status": "Stable",
+      "ks_stat": 0.029196,
+      "ks_p_value": 0.0
+    },
+    {
+      "feature": "user_age",
+      "type": "numerical",
+      "psi": 0.002617,
+      "psi_status": "Stable",
+      "ks_stat": 0.017222,
+      "ks_p_value": 0.006357
+    },
+    {
+      "feature": "user_country",
+      "type": "categorical",
+      "psi": 0.002316,
+      "psi_status": "Stable",
+      "ks_stat": null,
+      "ks_p_value": null
+    },
+    {
+      "feature": "order_hour",
+      "type": "numerical",
+      "psi": 0.001637,
+      "psi_status": "Stable",
+      "ks_stat": 0.015667,
+      "ks_p_value": 0.017115
+    },
+    {
+      "feature": "product_category",
+      "type": "categorical",
+      "psi": 0.001512,
+      "psi_status": "Stable",
+      "ks_stat": null,
+      "ks_p_value": null
+    },
+    {
+      "feature": "prediction_score",
+      "type": "model_score",
+      "psi": 0.001428,
+      "psi_status": "Stable",
+      "ks_stat": 0.009297,
+      "ks_p_value": 0.37069
+    },
+    {
+      "feature": "user_traffic_source",
+      "type": "categorical",
+      "psi": 0.000791,
+      "psi_status": "Stable",
+      "ks_stat": null,
+      "ks_p_value": null
+    },
+    {
+      "feature": "sale_price",
+      "type": "numerical",
+      "psi": 0.000776,
+      "psi_status": "Stable",
+      "ks_stat": 0.008149,
+      "ks_p_value": 0.538867
+    },
+    {
+      "feature": "product_retail_price",
+      "type": "numerical",
+      "psi": 0.000776,
+      "psi_status": "Stable",
+      "ks_stat": 0.008149,
+      "ks_p_value": 0.538867
+    },
+    {
+      "feature": "order_total_items",
+      "type": "numerical",
+      "psi": 0.000152,
+      "psi_status": "Stable",
+      "ks_stat": 0.009493,
+      "ks_p_value": 0.345607
+    },
+    {
+      "feature": "user_gender",
+      "type": "categorical",
+      "psi": 1e-05,
+      "psi_status": "Stable",
+      "ks_stat": null,
+      "ks_p_value": null
+    },
+    {
+      "feature": "product_department",
+      "type": "categorical",
+      "psi": 1e-05,
+      "psi_status": "Stable",
+      "ks_stat": null,
+      "ks_p_value": null
+    },
+    {
+      "feature": "discount_rate",
+      "type": "numerical",
+      "psi": 0.0,
+      "psi_status": "Stable",
+      "ks_stat": 0.0,
+      "ks_p_value": 1.0
+    }
+  ]
+}

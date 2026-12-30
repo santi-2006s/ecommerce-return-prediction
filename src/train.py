@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+import json
 from pathlib import Path
 import joblib
 import mlflow
@@ -23,6 +25,8 @@ from src.validate import validate_data
 
 DATA_PATH = Path("data/raw/thelook_orders.parquet")
 MODEL_OUTPUT_PATH = Path("models/return_model.joblib")
+METADATA_OUTPUT_PATH = Path("models/model_metadata.json")
+RANDOM_SEED = 42
 
 NUM_FEATURES = [
     "sale_price",
@@ -95,7 +99,7 @@ def train_pipeline() -> dict[str, dict[str, float]]:
     df = pl.read_parquet(DATA_PATH)
     df = validate_data(df).sort("created_at")
 
-    # แบ่งข้อมูลตามเวลา: Train 64% / Validation 16% / Test 20% (คง Test 20% เดิมเพื่อเทียบผลตรงกัน)
+    # Chronological split: 64% Train / 16% Validation / 20% Holdout Test
     test_split_idx = int(df.height * 0.8)
     val_split_idx = int(test_split_idx * 0.8)
 
@@ -121,7 +125,7 @@ def train_pipeline() -> dict[str, dict[str, float]]:
     dummy_clf.fit(X_train, y_train)
 
     # 2. LogisticRegression (Linear Baseline with L2 Regularization)
-    logreg_params = {"C": 0.1, "max_iter": 1000, "random_state": 42}
+    logreg_params = {"C": 0.1, "max_iter": 1000, "random_state": RANDOM_SEED}
     logreg_clf = Pipeline(
         [
             ("preprocessor", build_preprocessor(scale_numeric=True)),
@@ -142,7 +146,7 @@ def train_pipeline() -> dict[str, dict[str, float]]:
         "colsample_bytree": 0.8,
         "reg_alpha": 1.0,
         "reg_lambda": 5.0,
-        "random_state": 42,
+        "random_state": RANDOM_SEED,
         "n_jobs": -1,
         "verbose": -1,
     }
@@ -217,7 +221,20 @@ def train_pipeline() -> dict[str, dict[str, float]]:
     MODEL_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(best_model_pipeline, MODEL_OUTPUT_PATH)
 
+    best_metrics = results[best_model_name]
+    metadata = {
+        "model_name": best_model_name,
+        "threshold": best_metrics["threshold"],
+        "base_return_rate": round(float(y_train.mean()), 4),
+        "val_log_loss": best_metrics["val_log_loss"],
+        "test_metrics": best_metrics,
+        "random_seed": RANDOM_SEED,
+        "trained_at_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    METADATA_OUTPUT_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+
     print(f"Selected & exported model: {best_model_name} -> {MODEL_OUTPUT_PATH}")
+    print(f"Exported model metadata -> {METADATA_OUTPUT_PATH}")
     for name, metrics in results.items():
         print(f"  [{name}] {metrics}")
 

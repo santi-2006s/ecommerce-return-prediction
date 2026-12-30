@@ -25,7 +25,7 @@ This document describes the dataset extracted for the **E-Commerce Return Predic
 | `order_id` | `Int64` | 0 | Identifier | Parent order ID. |
 | `user_id` | `Int64` | 0 | Identifier | Customer ID. |
 | `product_id` | `Int64` | 0 | Identifier | Product SKU ID. |
-| `created_at` | `Datetime(us, UTC)` | 0 | Timestamp | Checkout timestamp used for chronological 80/20 train-test split. |
+| `created_at` | `Datetime(us, UTC)` | 0 | Timestamp | Checkout timestamp used for chronological 64/16/20 train-val-test split. |
 | `is_returned` | `Int64` | 0 | **Target** | Binary label: `1` if `status == 'Returned'`, `0` if `status == 'Complete'`. |
 | `sale_price` | `Float64` | 0 | Numerical Feature | Actual item sale price at checkout (`>= 0.0`). |
 | `product_retail_price` | `Float64` | 0 | Numerical Feature | Listed retail price of the product (`>= 0.0`). |
@@ -58,7 +58,7 @@ To mirror real-world checkout inference, only information available **at or befo
    )
    ```
    This guarantees future orders never leak into past rows.
-3. **Temporal Train-Test Split:** [src/train.py](src/train.py) sorts rows by `created_at` and uses the first 80% for training and the latest 20% for evaluation.
+3. **Temporal Train-Validation-Test Split:** [src/train.py](src/train.py) sorts rows by `created_at` and uses the first 64% for training, the next 16% for validation/early stopping, and the latest 20% (12,700 rows) for holdout evaluation.
 
 ---
 
@@ -77,4 +77,4 @@ Before training, [src/validate.py](src/validate.py) enforces `order_schema` (`st
 
 ## 5. Synthetic Dataset Characteristics
 
-`thelook_ecommerce` is a synthetic dataset in which order item return statuses are assigned with an approximately uniform random probability (~28.58%) across product departments, prices, customer demographics, and time. Consequently, a properly leak-free model achieves near-baseline discrimination (`ROC-AUC ≈ 0.4876`, `PR-AUC ≈ 0.2775`), which is expected and documented in [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb).
+`thelook_ecommerce` is a synthetic dataset in which order item return statuses are assigned with an approximately uniform random probability (~28.58%) across product departments, prices, customer demographics, and time. Consequently, a properly leak-free model achieves near-baseline discrimination on the 20% holdout split (`LightGBM Regularized`: `ROC-AUC = 0.4900`, `PR-AUC = 0.2819`, `Log Loss = 0.5986`, `Brier Score = 0.2042`; `LogisticRegression`: `ROC-AUC = 0.5060`, `PR-AUC = 0.2920`), which is expected and documented in [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) and `reports/evaluation_summary.json`.
